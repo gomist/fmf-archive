@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>非公式みりっちルーム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef0ea;
+    --panel: #fbfbf8;
+    --panel-2: #f2f3ee;
+    --line: #dde0d7;
+    --ink: #33362f;
+    --dim: #8b8f83;
+    --accent: #b8493f;
+    --accent-ink: #4a1f19;
+    --danger: #b5544a;
+    --radius: 3px;
+  }
+  * { box-sizing: border-box; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(139, 143, 131, 0.45) 1.5px, transparent 1.5px);
+    background-size: 16px 16px;
+    color: var(--ink);
+    font-family: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 22px 100px; }
+
+  .masthead { margin-bottom: 6px; }
+  .masthead .eyebrow { font-size: 11px; letter-spacing: 0.14em; color: var(--dim); }
+  .masthead h1 {
+    font-family: 'Shippori Mincho', serif; font-weight: 600; font-size: 26px;
+    margin: 4px 0 0; letter-spacing: 0.03em; color: var(--ink);
+  }
+  .masthead .rule { height: 1px; background: var(--line); margin: 16px 0 14px; }
+  .site-nav { display: flex; gap: 18px; margin-top: 10px; }
+  .site-nav a { font-size: 12.5px; color: var(--dim); text-decoration: none; padding-bottom: 2px; }
+  .site-nav a.on { color: var(--ink); border-bottom: 1px solid var(--accent); font-weight: 500; }
+  .site-nav a:hover { color: var(--ink); }
+  .disclaimer { font-size: 11.5px; color: var(--dim); line-height: 1.7; margin: 0 0 30px; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .panel-label { font-size: 11px; letter-spacing: 0.08em; color: var(--dim); margin: 0 0 12px; }
+
+  input[type=text], input[type=date] {
+    background: #ffffff; border: 1px solid var(--line); color: var(--ink);
+    padding: 9px 10px; border-radius: var(--radius); font-size: 13px; outline: none;
+    font-family: inherit;
+  }
+  input:focus-visible, .tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .tag-search { width: 100%; margin-bottom: 10px; }
+
+  .status { font-size: 12px; color: var(--dim); margin-top: 10px; min-height: 16px; }
+  .status.error { color: var(--danger); }
+
+  .filter-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .filter-row > * { flex: 1; min-width: 160px; }
+  .date-pair { display: flex; gap: 8px; }
+  .date-pair label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--dim); }
+
+  .tag-group { margin-top: 14px; }
+  .tag-group-label { font-size: 10.5px; color: var(--dim); letter-spacing: 0.06em; margin: 0 0 6px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 12px; padding: 5px 11px; border-radius: 2px; border: 2px solid var(--ink);
+    background: var(--panel-2); color: var(--ink); cursor: pointer;
+    font-family: 'DotGothic16', 'IBM Plex Mono', monospace;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .tag.on {
+    color: #fff; background: var(--accent); border-color: var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .tag-lg { font-size: 13px; padding: 9px 16px; }
+
+  .mode-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .mode-tab {
+    font-size: 12.5px; padding: 8px 14px; border-radius: 2px; border: 2px solid var(--ink);
+    background: var(--panel-2); color: var(--ink); cursor: pointer;
+    font-family: 'DotGothic16', 'IBM Plex Mono', monospace;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .mode-tab.on {
+    color: #fff; background: var(--accent); border-color: var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .mode-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .mode-content { display: none; }
+  .mode-content.on { display: block; }
+  .mode-hint { font-size: 11.5px; color: var(--dim); line-height: 1.6; margin: 10px 0 0; }
+
+  .action-btn {
+    font-size: 13px; padding: 10px 22px; border-radius: 2px; border: 2px solid var(--ink);
+    background: var(--accent); color: #fff; font-weight: 600; cursor: pointer;
+    font-family: 'DotGothic16', 'IBM Plex Mono', monospace;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .action-btn:hover { background: var(--accent-ink); border-color: var(--ink); }
+  .action-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .log { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+
+  .card {
+    display: flex; flex-direction: column; text-decoration: none; color: var(--ink);
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    overflow: hidden; transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card:hover .card-title { color: var(--accent-ink); }
+
+  .card-thumb {
+    position: relative; aspect-ratio: 16 / 9; background: var(--panel-2);
+    border-bottom: 1px solid var(--line); overflow: hidden;
+  }
+  .card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* プレースホルダー画像は横長バナー等を想定し、中央より少し左(人物側)を残すように切り取る */
+  .card-thumb img.placeholder-thumb { object-position: 30% center; }
+  .card-thumb.ph { display: flex; align-items: center; justify-content: center; }
+  .card-thumb .ph-label { font-size: 11px; letter-spacing: 0.08em; color: var(--dim); }
+
+  .card-date {
+    position: absolute; left: 8px; bottom: 8px; font-size: 10px; background: var(--panel);
+    color: var(--ink); border: 2px solid var(--ink); border-radius: 2px; padding: 2px 8px;
+    font-family: 'DotGothic16', 'IBM Plex Mono', monospace;
+  }
+  .card-platform {
+    position: absolute; right: 8px; top: 8px; font-size: 10px; font-weight: 600;
+    background: var(--accent); color: #fff; border-radius: 2px; padding: 2px 9px;
+    letter-spacing: 0.03em; border: 2px solid var(--ink);
+    font-family: 'DotGothic16', 'IBM Plex Mono', monospace;
+  }
+
+  .card-body { padding: 12px 13px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card-title { font-size: 13.5px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+  .card-guests {
+    font-size: 11.5px; color: var(--accent-ink); line-height: 1.5; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  .card-note {
+    font-size: 11.5px; color: var(--dim); line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+  }
+  .card-meta { font-size: 11px; color: var(--dim); display: flex; gap: 8px; flex-wrap: wrap; }
+  .card-alt-link { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .card-alt-link:hover { color: var(--ink); }
+
+  .empty { grid-column: 1 / -1; color: var(--dim); font-size: 13px; text-align: center; padding: 32px 0; }
+
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="eyebrow">UNOFFICIAL ARCHIVE / FAN PROJECT</div>
+    <h1>非公式みりっちルーム</h1>
+    <nav class="site-nav">
+      <a href="index.html" class="on">配信アーカイブ検索</a>
+      <a href="history.html">みりっちの歴史</a>
+    </nav>
+    <div class="rule"></div>
+  </div>
+  <p class="disclaimer">
+    古川未鈴さん(みりっち)のTwitch / YouTube配信アーカイブを検索するための、ファンによる非公式サイトです。<br />
+    本人・関係者・DearStage様とは一切関係ありません。掲載データは個人でまとめている記録です。
+  </p>
+
+  <div class="panel" id="mode-panel" style="display:none;">
+    <p class="panel-label">探し方を選ぶ</p>
+    <div class="mode-tabs" id="mode-tabs">
+      <button class="mode-tab on" data-mode="filter" type="button">条件で探す</button>
+      <button class="mode-tab" data-mode="random" type="button">ランダムに1本</button>
+      <button class="mode-tab" data-mode="date" type="button">日付で選ぶ</button>
+      <button class="mode-tab" data-mode="duration" type="button">時間で選ぶ</button>
+      <button class="mode-tab" data-mode="category" type="button">カテゴリーから探す</button>
+      <button class="mode-tab" data-mode="guest" type="button">共演者から探す</button>
+    </div>
+
+    <div class="mode-content on" id="mode-filter">
+      <div class="filter-row">
+        <input type="text" id="q-input" placeholder="タイトルでキーワード検索" />
+        <div class="date-pair">
+          <label>From <input type="date" id="from-input" /></label>
+          <label>To <input type="date" id="to-input" /></label>
+        </div>
+      </div>
+      <div class="tag-group">
+        <p class="tag-group-label">配信媒体</p>
+        <div class="tags" id="platform-tags"></div>
+      </div>
+      <div class="tag-group">
+        <p class="tag-group-label">カテゴリー</p>
+        <input type="text" id="category-tag-search" class="tag-search" placeholder="カテゴリーを検索(未入力時はよく使うもののみ表示)" />
+        <div class="tags" id="category-tags"></div>
+      </div>
+    </div>
+
+    <div class="mode-content" id="mode-random">
+      <button class="action-btn" id="random-btn" type="button">ランダムに1本えらぶ</button>
+      <p class="mode-hint">アーカイブの中から気まぐれに1本ピックアップします。</p>
+    </div>
+
+    <div class="mode-content" id="mode-date">
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--dim); max-width:200px;">
+        月日を選ぶ
+        <input type="date" id="onthisday-input" />
+      </label>
+      <p class="mode-hint">選んだ月日と同じ配信を、年をまたいで探します。</p>
+    </div>
+
+    <div class="mode-content" id="mode-duration">
+      <div class="tags" id="duration-tags">
+        <button class="tag tag-lg" data-range="short" type="button">サクッと(〜30分)</button>
+        <button class="tag tag-lg" data-range="mid" type="button">ふつう(30分〜2時間)</button>
+        <button class="tag tag-lg" data-range="long" type="button">がっつり(2時間〜)</button>
+      </div>
+    </div>
+
+    <div class="mode-content" id="mode-category">
+      <input type="text" id="category-picker-search" class="tag-search" placeholder="カテゴリーを検索" />
+      <p class="mode-hint">未入力時はよく配信しているカテゴリー上位20件を表示しています。</p>
+      <div class="tags" id="category-picker"></div>
+    </div>
+
+    <div class="mode-content" id="mode-guest">
+      <input type="text" id="guest-search-input" class="tag-search" placeholder="共演者を検索(入力すると即絞り込み)" />
+      <p class="mode-hint">未入力時はよく共演しているメンバー上位20件をタグから選べます。タグをクリックしても同じ検索欄に反映されます。</p>
+      <div class="tags" id="guest-picker"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="status" id="search-status"></div>
+    <div class="log" id="log"></div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script>
+/*
+ * ▼▼▼ 管理者はここだけ編集してください ▼▼▼
+ * 「参照シート一覧」(名前, 種類, CSV URL の3列を持つシート)を「ファイル → 共有 → ウェブに公開」し、
+ * 形式を「カンマ区切りの値(.csv)」にして発行されたURLをここに貼り付けます。
+ *
+ * 参照シート一覧に「種類」が「アーカイブ」の行を追加すれば、年が増えても配信リストに自動で合体されます。
+ * 「種類」が「別名辞書」の行は、キーワード検索でカテゴリーの別名にもヒットするようにするための辞書として読み込みます。
+ * どちらも、年や辞書が増えるたびにこのファイルを編集・再アップロードする必要はなく、
+ * 参照シート一覧とそこから辿れる各シートを編集するだけでサイトに自動反映されます。
+ */
+const INDEX_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTIbAThh7fa7QJK6O7OYatGQFzYrBnx5_xuOGwHZ-3MonGhO2JgXoPgQ_US99ckaPq47HpiWFRTKp3W/pub?gid=417758594&single=true&output=csv';
+
+/*
+ * (任意) TwitchなどYouTube以外でサムネイルを自動取得できない配信に表示する、
+ * 汎用のプレースホルダー画像を設定できます。画像ファイルをこのindex.htmlと同じ場所に
+ * アップロードして、ファイル名(または画像のURL)をここに書いてください。16:9くらいの
+ * 横長画像がきれいに収まります。空のままなら、今まで通り文字だけの表示になります。
+ */
+const PLACEHOLDER_IMAGE_URL = '';
+/* ▲▲▲ 編集はここまで ▲▲▲ */
+
+(function () {
+  const FIELD_SYNONYMS = {
+    date: ['配信日', '日付', '放送日', 'date'],
+    title: ['タイトル', '配信タイトル', 'title'],
+    category: ['カテゴリー', 'カテゴリ', 'ジャンル', 'ゲーム', 'category', 'game'],
+    duration: ['配信時間', '時間', '長さ', 'duration'],
+    note: ['備考', 'メモ', 'note', 'notes'],
+    guest: ['共演者', 'ゲスト', 'コラボメンバー', 'コラボ'],
+  };
+
+  // 「URL」「配信媒体」の共通列ではなく、プラットフォームごとに専用の列(Twitch列・YouTube列)を
+  // 持つシート向け。同じ回でも複数の列にリンクが入っていることがある(同時配信など)。
+  const PLATFORM_SYNONYMS = {
+    Twitch: ['twitch'],
+    YouTube: ['youtube', 'you tube'],
+  };
+
+  const norm = (s) => String(s).trim().toLowerCase();
+
+  let rows = [];
+  let aliasMap = new Map();
+  let activeCategories = new Set();
+  let activePlatforms = new Set();
+  let currentMode = 'filter';
+  let activeDuration = null;
+  let activeCategoryPick = null;
+  let categoryTagSearch = '';
+  let categoryPickerSearch = '';
+
+  const el = (id) => document.getElementById(id);
+
+  function guessMapping(fields) {
+    const m = {};
+    for (const key of Object.keys(FIELD_SYNONYMS)) {
+      const hit = fields.find((f) => FIELD_SYNONYMS[key].some((syn) => norm(f) === norm(syn)));
+      m[key] = hit || fields.find((f) => FIELD_SYNONYMS[key].some((syn) => norm(f).includes(norm(syn)))) || '';
+    }
+    return m;
+  }
+
+  function guessPlatformColumns(fields) {
+    const m = {};
+    for (const label of Object.keys(PLATFORM_SYNONYMS)) {
+      const hit = fields.find((f) => PLATFORM_SYNONYMS[label].some((syn) => norm(f) === norm(syn)));
+      if (hit) m[label] = hit;
+    }
+    return m;
+  }
+
+  // 共演者は「胡桃沢まひる、家入ポポ、…」のように1セルに「、」区切りで複数人まとめて入る想定
+  function splitGuests(value) {
+    return String(value || '').split(/[、,]/).map((s) => s.trim()).filter(Boolean);
+  }
+
+  function parseDate(v) {
+    if (!v) return null;
+    const s = String(v).trim();
+    if (!s) return null;
+    const d = new Date(s.replace(/\//g, '-'));
+    return isNaN(d) ? null : d;
+  }
+
+  // 1つの配信元シート(例: 「2025年」「2026年」)のCSV行を、カード用のデータに組み立てる。
+  // 年ごとに複数のシートを読み込むため、シートをまたいで続き行が誤って結合されないよう
+  // シートごとに独立して呼び出す。
+  function buildRowsForSource(sourceRows, mapping, platformColumns) {
+    const built = [];
+    sourceRows.forEach((r) => {
+      const dateVal = mapping.date ? String(r[mapping.date] || '').trim() : '';
+      const titleVal = mapping.title ? String(r[mapping.title] || '').trim() : '';
+      const categoryVal = mapping.category ? r[mapping.category] : '';
+      const durationVal = mapping.duration ? r[mapping.duration] : '';
+      const noteVal = mapping.note ? r[mapping.note] : '';
+      const links = Object.keys(platformColumns)
+        .map((label) => ({ label, url: String(r[platformColumns[label]] || '').trim() }))
+        .filter((l) => l.url);
+      const guests = mapping.guest ? splitGuests(r[mapping.guest]) : [];
+
+      // 日付もタイトルもない = 直前の配信の続き行。
+      // 「別カテゴリーに切り替えた」「メモを追記した」「配信が途切れて別のVODに分かれた」等、
+      // 理由は色々あるが、いずれも新しいカードにはせず直前のカードに統合する。
+      const isContinuation = !dateVal && !titleVal && built.length > 0;
+      const contMinutes = parseDurationMinutes(durationVal);
+
+      if (isContinuation) {
+        const prev = built[built.length - 1];
+        if (categoryVal && !prev.category.includes(categoryVal)) {
+          prev.category = prev.category ? `${prev.category} / ${categoryVal}` : categoryVal;
+        }
+        if (durationVal) prev.duration = prev.duration ? `${prev.duration} + ${durationVal}` : durationVal;
+        if (noteVal) prev.note = prev.note ? `${prev.note}\n${noteVal}` : noteVal;
+        if (contMinutes) prev._durationMinutes = (prev._durationMinutes || 0) + contMinutes;
+        guests.forEach((g) => { if (!prev.guests.includes(g)) prev.guests.push(g); });
+        if (links.length > 0) {
+          links.forEach((l) => {
+            if (!prev.links.some((pl) => pl.url === l.url)) prev.links.push(l);
+          });
+          // 直前の行にリンクが無かった場合(タイトル抜けなど)は、この続き行のリンクをメインにする
+          if (!prev.url) {
+            const newPrimary = prev.links.find((l) => l.label === 'YouTube') || prev.links[0];
+            prev.url = newPrimary.url;
+            prev.platform = newPrimary.label;
+          }
+        }
+        return;
+      }
+
+      // YouTubeはサムネイルが取れて見やすいので、両方揃っている回はYouTubeをメインリンクにする
+      const primary = links.find((l) => l.label === 'YouTube') || links[0] || null;
+      built.push({
+        date: dateVal,
+        title: titleVal,
+        category: categoryVal,
+        duration: durationVal,
+        note: noteVal,
+        guests,
+        links,
+        url: primary ? primary.url : '',
+        platform: primary ? primary.label : '',
+        _dateObj: dateVal ? parseDate(dateVal) : null,
+        _durationMinutes: parseDurationMinutes(durationVal),
+      });
+    });
+    return built;
+  }
+
+  // 別名辞書シート(カテゴリー, 別名, 別名2, 別名3... の列)を Map<カテゴリー, 別名の配列> に変換する
+  function parseAliasCsv(text) {
+    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+    const fields = parsed.meta.fields || [];
+    const catField = fields.find((f) => norm(f) === norm('カテゴリー')) || fields[0];
+    const aliasFields = fields.filter((f) => norm(f).startsWith(norm('別名')));
+    const map = new Map();
+    (parsed.data || []).forEach((r) => {
+      const cat = String(r[catField] || '').trim();
+      if (!cat) return;
+      const aliases = aliasFields.map((f) => String(r[f] || '').trim()).filter(Boolean);
+      if (aliases.length) map.set(cat, aliases);
+    });
+    return map;
+  }
+
+  // 「Project Zomboid / 都市伝説解体センター」のように1配信で複数カテゴリーを
+  // 結合したカードでも、それぞれのカテゴリータグから見つけられるようにする
+  function splitCategories(category) {
+    return String(category || '').split(' / ').map((c) => c.trim()).filter(Boolean);
+  }
+
+  // カテゴリーや共演者は100件を超えることもあるため、未検索時は使用頻度が高い上位だけを表示し、
+  // 検索欄に入力があれば全件から部分一致で絞り込む(getValuesで対象フィールドを切り替える)
+  const TAG_TOP_N = 20;
+
+  function tagFrequency(getValues) {
+    const freq = new Map();
+    rows.forEach((r) => getValues(r).forEach((v) => freq.set(v, (freq.get(v) || 0) + 1)));
+    return freq;
+  }
+
+  function applyTagSearch(containerId, query, isActive, getValues) {
+    const q = query.trim().toLowerCase();
+    const btns = Array.from(document.querySelectorAll(`#${containerId} .tag`));
+    if (!q) {
+      const freq = tagFrequency(getValues);
+      const ranked = [...btns].sort((a, b) => (freq.get(b.textContent) || 0) - (freq.get(a.textContent) || 0));
+      const top = new Set(ranked.slice(0, TAG_TOP_N).map((b) => b.textContent));
+      btns.forEach((btn) => {
+        btn.style.display = (top.has(btn.textContent) || isActive(btn.textContent)) ? '' : 'none';
+      });
+      return;
+    }
+    btns.forEach((btn) => {
+      btn.style.display = btn.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+
+  function renderTagGroup(containerId, field, activeSet) {
+    const values = Array.from(new Set(rows.flatMap((r) => (
+      field === 'category' ? splitCategories(r.category) : [r[field]].filter(Boolean)
+    )))).sort();
+    const box = el(containerId);
+    box.innerHTML = '';
+    box.parentElement.style.display = values.length ? '' : 'none';
+    Array.from(activeSet).forEach((v) => { if (!values.includes(v)) activeSet.delete(v); });
+    values.forEach((v) => {
+      const tag = document.createElement('button');
+      tag.className = 'tag' + (activeSet.has(v) ? ' on' : '');
+      tag.textContent = v;
+      tag.addEventListener('click', () => {
+        if (activeSet.has(v)) activeSet.delete(v);
+        else activeSet.add(v);
+        renderTagGroup(containerId, field, activeSet);
+        runFilter();
+      });
+      box.appendChild(tag);
+    });
+    if (containerId === 'category-tags') {
+      applyTagSearch('category-tags', categoryTagSearch, (v) => activeSet.has(v), (r) => splitCategories(r.category));
+    }
+  }
+
+  el('category-tag-search').addEventListener('input', (e) => {
+    categoryTagSearch = e.target.value;
+    applyTagSearch('category-tags', categoryTagSearch, (v) => activeCategories.has(v), (r) => splitCategories(r.category));
+  });
+
+  el('q-input').addEventListener('input', runFilter);
+  el('from-input').addEventListener('change', runFilter);
+  el('to-input').addEventListener('change', runFilter);
+
+  function runFilter() {
+    const q = el('q-input').value.trim().toLowerCase();
+    const from = el('from-input').value ? new Date(el('from-input').value) : null;
+    const to = el('to-input').value ? new Date(el('to-input').value + 'T23:59:59') : null;
+
+    const filtered = rows.filter((r) => {
+      if (q) {
+        const inTitle = String(r.title).toLowerCase().includes(q);
+        const inAlias = splitCategories(r.category).some((c) => (aliasMap.get(c) || []).some((a) => a.toLowerCase().includes(q)));
+        const inGuests = r.guests.some((g) => g.toLowerCase().includes(q));
+        if (!inTitle && !inAlias && !inGuests) return false;
+      }
+      if (activeCategories.size > 0 && !splitCategories(r.category).some((c) => activeCategories.has(c))) return false;
+      if (activePlatforms.size > 0 && !activePlatforms.has(r.platform)) return false;
+      if (from && r._dateObj && r._dateObj < from) return false;
+      if (to && r._dateObj && r._dateObj > to) return false;
+      return true;
+    });
+
+    renderLog(filtered);
+    el('search-status').textContent = rows.length ? `${filtered.length} / ${rows.length} 件` : '';
+  }
+
+  // ---------- 探索モード(条件で探す以外の探し方) ----------
+  function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-tab').forEach((btn) => {
+      btn.classList.toggle('on', btn.dataset.mode === mode);
+    });
+    document.querySelectorAll('.mode-content').forEach((c) => {
+      c.classList.toggle('on', c.id === 'mode-' + mode);
+    });
+    if (mode === 'filter') runFilter();
+    else if (mode === 'random') renderRandomPick();
+    else if (mode === 'date') runOnThisDay();
+    else if (mode === 'duration') runDurationFilter();
+    else if (mode === 'category') runCategoryPick();
+    else if (mode === 'guest') runGuestSearch();
+  }
+  el('mode-tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.mode-tab');
+    if (!btn) return;
+    // 「共演者から探す」は押すたびに前回の検索をリセットして、毎回まっさらな状態から探せるようにする
+    if (btn.dataset.mode === 'guest') el('guest-search-input').value = '';
+    setMode(btn.dataset.mode);
+  });
+
+  function renderRandomPick() {
+    if (rows.length === 0) {
+      renderLog([]);
+      el('search-status').textContent = '';
+      return;
+    }
+    const pick = rows[Math.floor(Math.random() * rows.length)];
+    renderLog([pick]);
+    el('search-status').textContent = `1 / ${rows.length} 件(ランダム)`;
+  }
+  el('random-btn').addEventListener('click', renderRandomPick);
+
+  function runOnThisDay() {
+    const val = el('onthisday-input').value;
+    if (!val) {
+      renderLog([]);
+      el('search-status').textContent = '';
+      return;
+    }
+    const [, mm, dd] = val.split('-');
+    const filtered = rows.filter((r) => {
+      if (!r._dateObj) return false;
+      return String(r._dateObj.getMonth() + 1).padStart(2, '0') === mm
+        && String(r._dateObj.getDate()).padStart(2, '0') === dd;
+    });
+    filtered.sort((a, b) => (a._dateObj || 0) - (b._dateObj || 0));
+    renderLog(filtered);
+    el('search-status').textContent = rows.length ? `${filtered.length} 件見つかりました` : '';
+  }
+  el('onthisday-input').addEventListener('change', runOnThisDay);
+
+  // 「2時間15分」のような自由記述の配信時間から、分数を読み取る
+  function parseDurationMinutes(str) {
+    const s = String(str || '');
+    let minutes = 0;
+    const h = s.match(/(\d+)\s*時間/);
+    const m = s.match(/(\d+)\s*分/);
+    if (h) minutes += parseInt(h[1], 10) * 60;
+    if (m) minutes += parseInt(m[1], 10);
+    if (!h && !m) {
+      const hm = s.match(/^(\d+):(\d+)/);
+      if (hm) minutes = parseInt(hm[1], 10) * 60 + parseInt(hm[2], 10);
+    }
+    return h || m || minutes ? minutes : null;
+  }
+
+  function runDurationFilter() {
+    if (!activeDuration) {
+      renderLog([]);
+      el('search-status').textContent = '';
+      return;
+    }
+    const filtered = rows.filter((r) => {
+      const mins = r._durationMinutes;
+      if (mins == null) return false;
+      if (activeDuration === 'short') return mins <= 30;
+      if (activeDuration === 'mid') return mins > 30 && mins < 120;
+      return mins >= 120;
+    });
+    renderLog(filtered);
+    el('search-status').textContent = rows.length ? `${filtered.length} / ${rows.length} 件` : '';
+  }
+  el('duration-tags').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tag');
+    if (!btn) return;
+    const range = btn.dataset.range;
+    activeDuration = activeDuration === range ? null : range;
+    document.querySelectorAll('#duration-tags .tag').forEach((b) => {
+      b.classList.toggle('on', b.dataset.range === activeDuration);
+    });
+    runDurationFilter();
+  });
+
+  function renderCategoryPicker() {
+    const values = Array.from(new Set(rows.flatMap((r) => splitCategories(r.category)))).sort();
+    const box = el('category-picker');
+    box.innerHTML = '';
+    values.forEach((v) => {
+      const btn = document.createElement('button');
+      btn.className = 'tag tag-lg' + (activeCategoryPick === v ? ' on' : '');
+      btn.type = 'button';
+      btn.textContent = v;
+      btn.addEventListener('click', () => {
+        activeCategoryPick = activeCategoryPick === v ? null : v;
+        renderCategoryPicker();
+        runCategoryPick();
+      });
+      box.appendChild(btn);
+    });
+    applyTagSearch('category-picker', categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
+  }
+  el('category-picker-search').addEventListener('input', (e) => {
+    categoryPickerSearch = e.target.value;
+    applyTagSearch('category-picker', categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
+  });
+
+  // ---------- 共演者から探す(入力しても直接絞り込み、タグをクリックしても同じ検索欄に反映される) ----------
+  function renderGuestPicker() {
+    const values = Array.from(new Set(rows.flatMap((r) => r.guests))).sort();
+    const box = el('guest-picker');
+    box.innerHTML = '';
+    values.forEach((v) => {
+      const btn = document.createElement('button');
+      btn.className = 'tag tag-lg';
+      btn.type = 'button';
+      btn.textContent = v;
+      btn.addEventListener('click', () => {
+        el('guest-search-input').value = v;
+        runGuestSearch();
+      });
+      box.appendChild(btn);
+    });
+    applyTagSearch('guest-picker', el('guest-search-input').value, () => false, (r) => r.guests);
+  }
+
+  function runGuestSearch() {
+    const q = el('guest-search-input').value.trim().toLowerCase();
+    applyTagSearch('guest-picker', q, () => false, (r) => r.guests);
+    if (!q) {
+      renderLog([]);
+      el('search-status').textContent = '';
+      return;
+    }
+    const filtered = rows.filter((r) => r.guests.some((g) => g.toLowerCase().includes(q)));
+    renderLog(filtered);
+    el('search-status').textContent = rows.length ? `${filtered.length} / ${rows.length} 件` : '';
+  }
+  el('guest-search-input').addEventListener('input', runGuestSearch);
+
+  function runCategoryPick() {
+    if (!activeCategoryPick) {
+      renderLog([]);
+      el('search-status').textContent = '';
+      return;
+    }
+    const filtered = rows.filter((r) => splitCategories(r.category).includes(activeCategoryPick));
+    renderLog(filtered);
+    el('search-status').textContent = rows.length ? `${filtered.length} / ${rows.length} 件` : '';
+  }
+
+  function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  // YouTubeのURLだけ、動画IDからサムネイル画像を組み立てる(API不要)。Twitch VOD等は対象外。
+  function getYouTubeThumbnail(url) {
+    if (!url) return null;
+    const m = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
+    return m ? `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg` : null;
+  }
+
+  function renderLog(list) {
+    const log = el('log');
+    log.innerHTML = '';
+    if (list.length === 0) {
+      log.innerHTML = `<div class="empty">${rows.length ? '該当する配信が見つかりませんでした' : 'ただいま準備中です。もうしばらくお待ちください'}</div>`;
+      return;
+    }
+    list.forEach((r) => {
+      const dateLabel = r._dateObj
+        ? r._dateObj.toLocaleDateString('ja-JP', { year: '2-digit', month: '2-digit', day: '2-digit' }).replace(/\//g, '.')
+        : escapeHtml(r.date);
+      const ytLink = r.links.find((l) => l.label === 'YouTube');
+      const thumb = ytLink ? getYouTubeThumbnail(ytLink.url) : null;
+      // YouTubeサムネイルが無い回(Twitchのみ等)は、設定されていれば汎用のプレースホルダー画像を代わりに使う
+      const imgSrc = thumb || (PLACEHOLDER_IMAGE_URL || null);
+      const altLinks = r.links.filter((l) => l.url !== r.url);
+      const item = document.createElement(r.url ? 'a' : 'div');
+      item.className = 'card';
+      if (r.url) { item.href = r.url; item.target = '_blank'; item.rel = 'noopener noreferrer'; }
+      item.innerHTML = `
+        <div class="card-thumb${imgSrc ? '' : ' ph'}">
+          ${imgSrc ? `<img alt="" loading="lazy" referrerpolicy="no-referrer" class="${thumb ? '' : 'placeholder-thumb'}">` : `<span class="ph-label mono">${escapeHtml(r.platform || 'ARCHIVE')}</span>`}
+          <span class="card-date mono">${dateLabel}</span>
+          ${r.platform ? `<span class="card-platform">${escapeHtml(r.platform)}</span>` : ''}
+        </div>
+        <div class="card-body">
+          <div class="card-title">${escapeHtml(r.title)}</div>
+          ${r.guests.length ? `<div class="card-guests">w/ ${escapeHtml(r.guests.join('、'))}</div>` : ''}
+          ${r.note ? `<div class="card-note">${escapeHtml(r.note)}</div>` : ''}
+          <div class="card-meta mono">
+            <span>${escapeHtml(r.category)}</span>
+            <span>${escapeHtml(r.duration)}</span>
+            ${altLinks.map((l) => `<span class="card-alt-link" data-url="${escapeHtml(l.url)}">${escapeHtml(l.label)}でも見る</span>`).join('')}
+          </div>
+        </div>
+      `;
+      log.appendChild(item);
+
+      item.querySelectorAll('.card-alt-link').forEach((chip) => {
+        chip.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          window.open(chip.dataset.url, '_blank', 'noopener,noreferrer');
+        });
+      });
+
+      if (imgSrc) {
+        const thumbEl = item.querySelector('.card-thumb');
+        const img = thumbEl.querySelector('img');
+        img.addEventListener('error', () => {
+          thumbEl.classList.add('ph');
+          img.remove();
+          const ph = document.createElement('span');
+          ph.className = 'ph-label mono';
+          ph.textContent = r.platform || 'ARCHIVE';
+          thumbEl.prepend(ph);
+        });
+        img.src = imgSrc;
+      }
+    });
+  }
+
+  function setStatus(msg, isError) {
+    const s = el('search-status');
+    s.textContent = msg;
+    s.className = 'status' + (isError ? ' error' : '');
+  }
+
+  async function fetchCsvText(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.text();
+  }
+
+  // ---------- 参照シート一覧を起点に、アーカイブ(年別など複数シート)と別名辞書を読み込んで合体する ----------
+  async function load() {
+    el('mode-panel').style.display = '';
+
+    if (!INDEX_SHEET_URL || INDEX_SHEET_URL.includes('ここに')) {
+      setStatus('データソースが未設定です。index.html内のINDEX_SHEET_URLを設定してください。', true);
+      renderLog([]);
+      return;
+    }
+
+    setStatus('読み込み中...');
+    try {
+      const indexText = await fetchCsvText(INDEX_SHEET_URL);
+      const indexParsed = Papa.parse(indexText, { header: true, skipEmptyLines: true });
+      const indexFields = indexParsed.meta.fields || [];
+      const nameField = indexFields.find((f) => norm(f) === norm('名前')) || indexFields[0];
+      const typeField = indexFields.find((f) => norm(f) === norm('種類')) || indexFields[1];
+      const urlField = indexFields.find((f) => norm(f).includes(norm('URL'))) || indexFields[2];
+
+      const sources = (indexParsed.data || [])
+        .map((r) => ({
+          name: String(r[nameField] || '').trim(),
+          type: String(r[typeField] || '').trim(),
+          url: String(r[urlField] || '').trim(),
+        }))
+        .filter((s) => s.url);
+
+      const archiveSources = sources.filter((s) => s.type === 'アーカイブ');
+      const aliasSources = sources.filter((s) => s.type === '別名辞書');
+
+      const archiveResults = await Promise.all(archiveSources.map(async (s) => {
+        try {
+          const text = await fetchCsvText(s.url);
+          const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+          const sourceRows = (parsed.data || []).filter((r) => Object.values(r).some((v) => String(v || '').trim() !== ''));
+          const fields = parsed.meta.fields || Object.keys(sourceRows[0] || {});
+          const mapping = guessMapping(fields);
+          const platformColumns = guessPlatformColumns(fields);
+          return buildRowsForSource(sourceRows, mapping, platformColumns);
+        } catch (e) {
+          console.warn(`「${s.name}」の読み込みに失敗しました`, e);
+          return [];
+        }
+      }));
+      rows = archiveResults.flat();
+      rows.sort((a, b) => (b._dateObj || 0) - (a._dateObj || 0));
+
+      aliasMap = new Map();
+      await Promise.all(aliasSources.map(async (s) => {
+        try {
+          const text = await fetchCsvText(s.url);
+          parseAliasCsv(text).forEach((aliases, cat) => aliasMap.set(cat, aliases));
+        } catch (e) {
+          console.warn(`「${s.name}」(別名辞書)の読み込みに失敗しました`, e);
+        }
+      }));
+
+      renderTagGroup('category-tags', 'category', activeCategories);
+      renderTagGroup('platform-tags', 'platform', activePlatforms);
+      renderCategoryPicker();
+      renderGuestPicker();
+      setMode(currentMode);
+    } catch (e) {
+      setStatus(
+        `データの取得に失敗しました(${e.message})。参照シート一覧が「ウェブに公開」設定になっているか確認してください。`,
+        true
+      );
+      renderLog([]);
+    }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
