@@ -701,6 +701,15 @@ const PLACEHOLDER_IMAGE_URL = '';
       // YouTubeサムネイルが無い回(Twitchのみ等)は、設定されていれば汎用のプレースホルダー画像を代わりに使う
       const imgSrc = thumb || (PLACEHOLDER_IMAGE_URL || null);
       const altLinks = r.links.filter((l) => l.url !== r.url);
+      // 同じプラットフォームのリンクが複数ある回(配信が途切れて分割された等)は、
+      // どのリンクか区別できるよう②③…と丸数字を振る
+      const CIRCLED_NUMS = ['', '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+      const labelCounts = {};
+      const linkLabelIndex = new Map();
+      r.links.forEach((l) => {
+        labelCounts[l.label] = (labelCounts[l.label] || 0) + 1;
+        linkLabelIndex.set(l, labelCounts[l.label]);
+      });
       const item = document.createElement(r.url ? 'a' : 'div');
       item.className = 'card';
       if (r.url) { item.href = r.url; item.target = '_blank'; item.rel = 'noopener noreferrer'; }
@@ -717,7 +726,12 @@ const PLACEHOLDER_IMAGE_URL = '';
           <div class="card-meta mono">
             <span>${escapeHtml(r.category)}</span>
             <span>${escapeHtml(r.duration)}</span>
-            ${altLinks.map((l) => `<span class="card-alt-link" data-url="${escapeHtml(l.url)}">${escapeHtml(l.label)}でも見る</span>`).join('')}
+            ${altLinks.map((l) => {
+              const idx = linkLabelIndex.get(l);
+              const isSplit = labelCounts[l.label] > 1;
+              const text = isSplit ? `${l.label}${CIRCLED_NUMS[idx] || `(${idx})`}` : `${l.label}でも見る`;
+              return `<span class="card-alt-link" data-url="${escapeHtml(l.url)}">${escapeHtml(text)}</span>`;
+            }).join('')}
           </div>
         </div>
       `;
