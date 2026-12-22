@@ -88,6 +88,9 @@
   }
   .tag-lg { font-size: 13px; padding: 9px 16px; }
 
+  .sort-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .sort-row .tag-group-label { margin: 0; }
+
   .mode-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
   .mode-tab {
     font-size: 12.5px; padding: 8px 14px; border-radius: 2px; border: 2px solid var(--ink);
@@ -247,6 +250,13 @@
   </div>
 
   <div class="panel">
+    <div class="sort-row">
+      <span class="tag-group-label">並び順</span>
+      <div class="tags" id="sort-tags">
+        <button class="tag on" data-sort="desc" type="button">新しい順</button>
+        <button class="tag" data-sort="asc" type="button">古い順</button>
+      </div>
+    </div>
     <div class="status" id="search-status"></div>
     <div class="log" id="log"></div>
   </div>
@@ -304,6 +314,7 @@ const PLACEHOLDER_IMAGE_URL = '';
   let activeCategoryPick = null;
   let categoryTagSearch = '';
   let categoryPickerSearch = '';
+  let sortOrder = 'desc';
 
   const el = (id) => document.getElementById(id);
 
@@ -532,6 +543,16 @@ const PLACEHOLDER_IMAGE_URL = '';
     setMode(btn.dataset.mode);
   });
 
+  el('sort-tags').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tag');
+    if (!btn) return;
+    sortOrder = btn.dataset.sort;
+    document.querySelectorAll('#sort-tags .tag').forEach((b) => {
+      b.classList.toggle('on', b.dataset.sort === sortOrder);
+    });
+    setMode(currentMode);
+  });
+
   function renderRandomPick() {
     if (rows.length === 0) {
       renderLog([]);
@@ -688,6 +709,10 @@ const PLACEHOLDER_IMAGE_URL = '';
   function renderLog(list) {
     const log = el('log');
     log.innerHTML = '';
+    list = [...list].sort((a, b) => {
+      const diff = (a._dateObj ? a._dateObj.getTime() : 0) - (b._dateObj ? b._dateObj.getTime() : 0);
+      return sortOrder === 'asc' ? diff : -diff;
+    });
     if (list.length === 0) {
       log.innerHTML = `<div class="empty">${rows.length ? '該当する配信が見つかりませんでした' : 'ただいま準備中です。もうしばらくお待ちください'}</div>`;
       return;
