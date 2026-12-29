@@ -87,6 +87,7 @@
     box-shadow: 2px 2px 0 var(--ink);
   }
   .tag-lg { font-size: 13px; padding: 9px 16px; }
+  .kana-index { margin-bottom: 10px; }
 
   .sort-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .sort-row .tag-group-label { margin: 0; }
@@ -237,14 +238,16 @@
     </div>
 
     <div class="mode-content" id="mode-category">
+      <div class="tags kana-index" id="category-kana-index"></div>
       <input type="text" id="category-picker-search" class="tag-search" placeholder="カテゴリーを検索" />
-      <p class="mode-hint">未入力時はよく配信しているカテゴリー上位20件を表示しています。</p>
+      <p class="mode-hint">未入力時はよく配信しているカテゴリー上位20件を表示しています。あ〜んインデックスは読み仮名が登録されている名称のみ絞り込めます(未登録は「他」)。</p>
       <div class="tags" id="category-picker"></div>
     </div>
 
     <div class="mode-content" id="mode-guest">
+      <div class="tags kana-index" id="guest-kana-index"></div>
       <input type="text" id="guest-search-input" class="tag-search" placeholder="共演者を検索(入力すると即絞り込み)" />
-      <p class="mode-hint">未入力時はよく共演しているメンバー上位20件をタグから選べます。タグをクリックしても同じ検索欄に反映されます。</p>
+      <p class="mode-hint">未入力時はよく共演しているメンバー上位20件をタグから選べます。タグをクリックしても同じ検索欄に反映されます。あ〜んインデックスは読み仮名が登録されている名称のみ絞り込めます(未登録は「他」)。</p>
       <div class="tags" id="guest-picker"></div>
     </div>
   </div>
@@ -272,7 +275,9 @@
  *
  * 参照シート一覧に「種類」が「アーカイブ」の行を追加すれば、年が増えても配信リストに自動で合体されます。
  * 「種類」が「別名辞書」の行は、キーワード検索でカテゴリーの別名にもヒットするようにするための辞書として読み込みます。
- * どちらも、年や辞書が増えるたびにこのファイルを編集・再アップロードする必要はなく、
+ * 「種類」が「読み仮名辞書」の行は、「名称」「読み仮名」の2列を持つシートとして読み込み、
+ * 「カテゴリーから探す」「共演者から探す」のあ〜んインデックスで使います(名称にはカテゴリー名・共演者名どちらも登録可)。
+ * いずれも、年や辞書が増えるたびにこのファイルを編集・再アップロードする必要はなく、
  * 参照シート一覧とそこから辿れる各シートを編集するだけでサイトに自動反映されます。
  */
 const INDEX_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTIbAThh7fa7QJK6O7OYatGQFzYrBnx5_xuOGwHZ-3MonGhO2JgXoPgQ_US99ckaPq47HpiWFRTKp3W/pub?gid=417758594&single=true&output=csv';
@@ -315,6 +320,9 @@ const PLACEHOLDER_IMAGE_URL = '';
   let categoryTagSearch = '';
   let categoryPickerSearch = '';
   let sortOrder = 'desc';
+  let readingMap = new Map();
+  let activeCategoryKana = null;
+  let activeGuestKana = null;
 
   const el = (id) => document.getElementById(id);
 
@@ -433,6 +441,78 @@ const PLACEHOLDER_IMAGE_URL = '';
   // 結合したカードでも、それぞれのカテゴリータグから見つけられるようにする
   function splitCategories(category) {
     return String(category || '').split(' / ').map((c) => c.trim()).filter(Boolean);
+  }
+
+  // 読み仮名辞書シート(名称, 読み仮名 の列)を Map<正規化した名称, 読み仮名> に変換する
+  // (カテゴリー名・共演者名のどちらも同じ辞書に登録できる)
+  function parseReadingCsv(text) {
+    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+    const fields = parsed.meta.fields || [];
+    const nameField = fields.find((f) => norm(f) === norm('名称')) || fields[0];
+    const readingField = fields.find((f) => norm(f).startsWith(norm('読み'))) || fields[1];
+    const map = new Map();
+    (parsed.data || []).forEach((r) => {
+      const name = String(r[nameField] || '').trim();
+      const reading = String(r[readingField] || '').trim();
+      if (name && reading) map.set(norm(name), reading);
+    });
+    return map;
+  }
+
+  // あ〜んインデックス用: 読み仮名辞書に登録されたひらがなの先頭1文字から行(あ行〜わ行)を判定する。
+  // 漢字からの自動読み変換はできない(できるのはふりがなデータが登録されている名称のみ)ため、
+  // 未登録の名称は「他」の枠にまとめて表示する。
+  const KANA_ROWS = ['あ', 'か', 'さ', 'た', 'な', 'は', 'ま', 'や', 'ら', 'わ'];
+  const KANA_ROW_CHARS = {
+    'あ': 'あいうえおぁぃぅぇぉゔ',
+    'か': 'かきくけこがぎぐげごゕゖ',
+    'さ': 'さしすせそざじずぜぞ',
+    'た': 'たちつてとだぢづでどっ',
+    'な': 'なにぬねの',
+    'は': 'はひふへほばびぶべぼぱぴぷぺぽ',
+    'ま': 'まみむめも',
+    'や': 'やゆよゃゅょ',
+    'ら': 'らりるれろ',
+    'わ': 'わをんゐゑゎ',
+  };
+  const KANA_CHAR_TO_ROW = {};
+  Object.entries(KANA_ROW_CHARS).forEach(([row, chars]) => {
+    for (const ch of chars) KANA_CHAR_TO_ROW[ch] = row;
+  });
+  function kanaRowOf(name) {
+    const reading = readingMap.get(norm(name));
+    if (!reading) return null;
+    return KANA_CHAR_TO_ROW[reading.trim().charAt(0)] || null;
+  }
+
+  // あ〜んインデックスの行ボタンを描画する(containerIdの中身を置き換え、クリックでonSelectを呼ぶ)
+  function renderKanaIndex(containerId, getActive, onSelect) {
+    const box = el(containerId);
+    box.innerHTML = '';
+    [...KANA_ROWS, '他'].forEach((row) => {
+      const btn = document.createElement('button');
+      btn.className = 'tag' + (getActive() === row ? ' on' : '');
+      btn.type = 'button';
+      btn.textContent = row;
+      btn.addEventListener('click', () => onSelect(row));
+      box.appendChild(btn);
+    });
+  }
+
+  // kanaRowが選択されていればあ〜んインデックスで絞り込み、そうでなければ従来のタグ検索(applyTagSearch)にフォールバックする
+  function applyKanaOrTagSearch(containerId, kanaRow, query, isActive, getValues) {
+    const q = query.trim();
+    if (kanaRow && !q) {
+      const btns = Array.from(document.querySelectorAll(`#${containerId} .tag`));
+      btns.forEach((btn) => {
+        const v = btn.textContent;
+        const row = kanaRowOf(v);
+        const matches = kanaRow === '他' ? !row : row === kanaRow;
+        btn.style.display = (matches || isActive(v)) ? '' : 'none';
+      });
+      return;
+    }
+    applyTagSearch(containerId, query, isActive, getValues);
   }
 
   // カテゴリーや共演者は100件を超えることもあるため、未検索時は使用頻度が高い上位だけを表示し、
@@ -642,11 +722,22 @@ const PLACEHOLDER_IMAGE_URL = '';
       });
       box.appendChild(btn);
     });
-    applyTagSearch('category-picker', categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
+    renderCategoryKanaIndex();
+    applyKanaOrTagSearch('category-picker', activeCategoryKana, categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
+  }
+  function renderCategoryKanaIndex() {
+    renderKanaIndex('category-kana-index', () => activeCategoryKana, (row) => {
+      activeCategoryKana = activeCategoryKana === row ? null : row;
+      categoryPickerSearch = '';
+      el('category-picker-search').value = '';
+      renderCategoryKanaIndex();
+      applyKanaOrTagSearch('category-picker', activeCategoryKana, categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
+    });
   }
   el('category-picker-search').addEventListener('input', (e) => {
     categoryPickerSearch = e.target.value;
-    applyTagSearch('category-picker', categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
+    if (categoryPickerSearch && activeCategoryKana) { activeCategoryKana = null; renderCategoryKanaIndex(); }
+    applyKanaOrTagSearch('category-picker', activeCategoryKana, categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
   });
 
   // ---------- 共演者から探す(入力しても直接絞り込み、タグをクリックしても同じ検索欄に反映される) ----------
@@ -665,12 +756,22 @@ const PLACEHOLDER_IMAGE_URL = '';
       });
       box.appendChild(btn);
     });
-    applyTagSearch('guest-picker', el('guest-search-input').value, () => false, (r) => r.guests);
+    renderGuestKanaIndex();
+    applyKanaOrTagSearch('guest-picker', activeGuestKana, el('guest-search-input').value, () => false, (r) => r.guests);
+  }
+  function renderGuestKanaIndex() {
+    renderKanaIndex('guest-kana-index', () => activeGuestKana, (row) => {
+      activeGuestKana = activeGuestKana === row ? null : row;
+      el('guest-search-input').value = '';
+      renderGuestKanaIndex();
+      runGuestSearch();
+    });
   }
 
   function runGuestSearch() {
     const q = el('guest-search-input').value.trim().toLowerCase();
-    applyTagSearch('guest-picker', q, () => false, (r) => r.guests);
+    if (q && activeGuestKana) { activeGuestKana = null; renderGuestKanaIndex(); }
+    applyKanaOrTagSearch('guest-picker', activeGuestKana, q, () => false, (r) => r.guests);
     if (!q) {
       renderLog([]);
       el('search-status').textContent = '';
@@ -827,6 +928,7 @@ const PLACEHOLDER_IMAGE_URL = '';
 
       const archiveSources = sources.filter((s) => s.type === 'アーカイブ');
       const aliasSources = sources.filter((s) => s.type === '別名辞書');
+      const readingSources = sources.filter((s) => s.type === '読み仮名辞書');
 
       const archiveResults = await Promise.all(archiveSources.map(async (s) => {
         try {
@@ -852,6 +954,16 @@ const PLACEHOLDER_IMAGE_URL = '';
           parseAliasCsv(text).forEach((aliases, cat) => aliasMap.set(cat, aliases));
         } catch (e) {
           console.warn(`「${s.name}」(別名辞書)の読み込みに失敗しました`, e);
+        }
+      }));
+
+      readingMap = new Map();
+      await Promise.all(readingSources.map(async (s) => {
+        try {
+          const text = await fetchCsvText(s.url);
+          parseReadingCsv(text).forEach((reading, name) => readingMap.set(name, reading));
+        } catch (e) {
+          console.warn(`「${s.name}」(読み仮名辞書)の読み込みに失敗しました`, e);
         }
       }));
 
