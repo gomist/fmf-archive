@@ -321,6 +321,7 @@ const PLACEHOLDER_IMAGE_URL = '';
   let categoryPickerSearch = '';
   let sortOrder = 'desc';
   let readingMap = new Map();
+  let readingMapStripped = new Map();
   let activeCategoryKana = null;
   let activeGuestKana = null;
 
@@ -479,8 +480,17 @@ const PLACEHOLDER_IMAGE_URL = '';
   Object.entries(KANA_ROW_CHARS).forEach(([row, chars]) => {
     for (const ch of chars) KANA_CHAR_TO_ROW[ch] = row;
   });
+  // 「モンスターハンターワイルズ(ベータ)」のように末尾に括弧書きの補足が付いた表記は、
+  // アーカイブ側・読み仮名辞書側のどちらに付いていても同じ名称とみなしてマッチできるよう、
+  // 括弧を取り除いた形でも引けるようにしておく(表記ゆれ対策。読みを推測するものではない)
+  function stripTrailingParen(name) {
+    return String(name).trim().replace(/[\s　]*[\(（][^()（）]*[\)）]\s*$/, '').trim();
+  }
   function kanaRowOf(name) {
-    const reading = readingMap.get(norm(name));
+    const key = norm(name);
+    const strippedKey = norm(stripTrailingParen(name));
+    const reading = readingMap.get(key) || readingMapStripped.get(key)
+      || readingMap.get(strippedKey) || readingMapStripped.get(strippedKey);
     if (!reading) return null;
     return KANA_CHAR_TO_ROW[reading.trim().charAt(0)] || null;
   }
@@ -966,6 +976,11 @@ const PLACEHOLDER_IMAGE_URL = '';
           console.warn(`「${s.name}」(読み仮名辞書)の読み込みに失敗しました`, e);
         }
       }));
+      readingMapStripped = new Map();
+      readingMap.forEach((reading, name) => {
+        const strippedKey = norm(stripTrailingParen(name));
+        if (!readingMapStripped.has(strippedKey)) readingMapStripped.set(strippedKey, reading);
+      });
 
       renderTagGroup('category-tags', 'category', activeCategories);
       renderTagGroup('platform-tags', 'platform', activePlatforms);
