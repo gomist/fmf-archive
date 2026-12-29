@@ -240,14 +240,14 @@
     <div class="mode-content" id="mode-category">
       <div class="tags kana-index" id="category-kana-index"></div>
       <input type="text" id="category-picker-search" class="tag-search" placeholder="カテゴリーを検索" />
-      <p class="mode-hint">未入力時はよく配信しているカテゴリー上位20件を表示しています。あ〜んインデックスは読み仮名が登録されている名称のみ絞り込めます(未登録は「他」)。</p>
+      <p class="mode-hint">未入力時はランダムに20件表示しています(このモードを開くたびに入れ替わります)。あ〜んインデックスは読み仮名が登録されている名称のみ絞り込めます(未登録は「他」)。</p>
       <div class="tags" id="category-picker"></div>
     </div>
 
     <div class="mode-content" id="mode-guest">
       <div class="tags kana-index" id="guest-kana-index"></div>
       <input type="text" id="guest-search-input" class="tag-search" placeholder="共演者を検索(入力すると即絞り込み)" />
-      <p class="mode-hint">未入力時はよく共演しているメンバー上位20件をタグから選べます。タグをクリックしても同じ検索欄に反映されます。あ〜んインデックスは読み仮名が登録されている名称のみ絞り込めます(未登録は「他」)。</p>
+      <p class="mode-hint">未入力時はランダムに20件をタグから選べます(このモードを開くたびに入れ替わります)。タグをクリックしても同じ検索欄に反映されます。あ〜んインデックスは読み仮名が登録されている名称のみ絞り込めます(未登録は「他」)。</p>
       <div class="tags" id="guest-picker"></div>
     </div>
   </div>
@@ -324,6 +324,8 @@ const PLACEHOLDER_IMAGE_URL = '';
   let readingMapStripped = new Map();
   let activeCategoryKana = null;
   let activeGuestKana = null;
+  let categoryPickerRandomSample = null;
+  let guestPickerRandomSample = null;
 
   const el = (id) => document.getElementById(id);
 
@@ -510,7 +512,7 @@ const PLACEHOLDER_IMAGE_URL = '';
   }
 
   // kanaRowが選択されていればあ〜んインデックスで絞り込み、そうでなければ従来のタグ検索(applyTagSearch)にフォールバックする
-  function applyKanaOrTagSearch(containerId, kanaRow, query, isActive, getValues) {
+  function applyKanaOrTagSearch(containerId, kanaRow, query, isActive, getValues, presetTop) {
     const q = query.trim();
     if (kanaRow && !q) {
       const btns = Array.from(document.querySelectorAll(`#${containerId} .tag`));
@@ -522,7 +524,7 @@ const PLACEHOLDER_IMAGE_URL = '';
       });
       return;
     }
-    applyTagSearch(containerId, query, isActive, getValues);
+    applyTagSearch(containerId, query, isActive, getValues, presetTop);
   }
 
   // カテゴリーや共演者は100件を超えることもあるため、未検索時は使用頻度が高い上位だけを表示し、
@@ -535,13 +537,16 @@ const PLACEHOLDER_IMAGE_URL = '';
     return freq;
   }
 
-  function applyTagSearch(containerId, query, isActive, getValues) {
+  function applyTagSearch(containerId, query, isActive, getValues, presetTop) {
     const q = query.trim().toLowerCase();
     const btns = Array.from(document.querySelectorAll(`#${containerId} .tag`));
     if (!q) {
-      const freq = tagFrequency(getValues);
-      const ranked = [...btns].sort((a, b) => (freq.get(b.textContent) || 0) - (freq.get(a.textContent) || 0));
-      const top = new Set(ranked.slice(0, TAG_TOP_N).map((b) => b.textContent));
+      let top = presetTop;
+      if (!top) {
+        const freq = tagFrequency(getValues);
+        const ranked = [...btns].sort((a, b) => (freq.get(b.textContent) || 0) - (freq.get(a.textContent) || 0));
+        top = new Set(ranked.slice(0, TAG_TOP_N).map((b) => b.textContent));
+      }
       btns.forEach((btn) => {
         btn.style.display = (top.has(btn.textContent) || isActive(btn.textContent)) ? '' : 'none';
       });
@@ -622,8 +627,8 @@ const PLACEHOLDER_IMAGE_URL = '';
     else if (mode === 'random') renderRandomPick();
     else if (mode === 'date') runOnThisDay();
     else if (mode === 'duration') runDurationFilter();
-    else if (mode === 'category') runCategoryPick();
-    else if (mode === 'guest') runGuestSearch();
+    else if (mode === 'category') { reshuffleCategoryPickerSample(); renderCategoryPicker(); runCategoryPick(); }
+    else if (mode === 'guest') { reshuffleGuestPickerSample(); runGuestSearch(); }
   }
   el('mode-tabs').addEventListener('click', (e) => {
     const btn = e.target.closest('.mode-tab');
@@ -716,6 +721,12 @@ const PLACEHOLDER_IMAGE_URL = '';
     runDurationFilter();
   });
 
+  // 「カテゴリーから探す」を開くたびに呼ばれ、未入力時に見せるランダムな20件を選び直す
+  function reshuffleCategoryPickerSample() {
+    const values = Array.from(new Set(rows.flatMap((r) => splitCategories(r.category))));
+    const shuffled = [...values].sort(() => Math.random() - 0.5);
+    categoryPickerRandomSample = new Set(shuffled.slice(0, TAG_TOP_N));
+  }
   function renderCategoryPicker() {
     const values = Array.from(new Set(rows.flatMap((r) => splitCategories(r.category)))).sort();
     const box = el('category-picker');
@@ -733,7 +744,7 @@ const PLACEHOLDER_IMAGE_URL = '';
       box.appendChild(btn);
     });
     renderCategoryKanaIndex();
-    applyKanaOrTagSearch('category-picker', activeCategoryKana, categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
+    applyKanaOrTagSearch('category-picker', activeCategoryKana, categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category), categoryPickerRandomSample);
   }
   function renderCategoryKanaIndex() {
     renderKanaIndex('category-kana-index', () => activeCategoryKana, (row) => {
@@ -741,16 +752,22 @@ const PLACEHOLDER_IMAGE_URL = '';
       categoryPickerSearch = '';
       el('category-picker-search').value = '';
       renderCategoryKanaIndex();
-      applyKanaOrTagSearch('category-picker', activeCategoryKana, categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
+      applyKanaOrTagSearch('category-picker', activeCategoryKana, categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category), categoryPickerRandomSample);
     });
   }
   el('category-picker-search').addEventListener('input', (e) => {
     categoryPickerSearch = e.target.value;
     if (categoryPickerSearch && activeCategoryKana) { activeCategoryKana = null; renderCategoryKanaIndex(); }
-    applyKanaOrTagSearch('category-picker', activeCategoryKana, categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category));
+    applyKanaOrTagSearch('category-picker', activeCategoryKana, categoryPickerSearch, (v) => v === activeCategoryPick, (r) => splitCategories(r.category), categoryPickerRandomSample);
   });
 
   // ---------- 共演者から探す(入力しても直接絞り込み、タグをクリックしても同じ検索欄に反映される) ----------
+  // 「共演者から探す」を開くたびに呼ばれ、未入力時に見せるランダムな20件を選び直す
+  function reshuffleGuestPickerSample() {
+    const values = Array.from(new Set(rows.flatMap((r) => r.guests)));
+    const shuffled = [...values].sort(() => Math.random() - 0.5);
+    guestPickerRandomSample = new Set(shuffled.slice(0, TAG_TOP_N));
+  }
   function renderGuestPicker() {
     const values = Array.from(new Set(rows.flatMap((r) => r.guests))).sort();
     const box = el('guest-picker');
@@ -767,7 +784,7 @@ const PLACEHOLDER_IMAGE_URL = '';
       box.appendChild(btn);
     });
     renderGuestKanaIndex();
-    applyKanaOrTagSearch('guest-picker', activeGuestKana, el('guest-search-input').value, () => false, (r) => r.guests);
+    applyKanaOrTagSearch('guest-picker', activeGuestKana, el('guest-search-input').value, () => false, (r) => r.guests, guestPickerRandomSample);
   }
   function renderGuestKanaIndex() {
     renderKanaIndex('guest-kana-index', () => activeGuestKana, (row) => {
@@ -781,7 +798,7 @@ const PLACEHOLDER_IMAGE_URL = '';
   function runGuestSearch() {
     const q = el('guest-search-input').value.trim().toLowerCase();
     if (q && activeGuestKana) { activeGuestKana = null; renderGuestKanaIndex(); }
-    applyKanaOrTagSearch('guest-picker', activeGuestKana, q, () => false, (r) => r.guests);
+    applyKanaOrTagSearch('guest-picker', activeGuestKana, q, () => false, (r) => r.guests, guestPickerRandomSample);
     if (!q) {
       renderLog([]);
       el('search-status').textContent = '';
