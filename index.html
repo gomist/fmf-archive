@@ -88,6 +88,11 @@
   }
   .tag-lg { font-size: 13px; padding: 9px 16px; }
   .kana-index { margin-bottom: 10px; }
+  .month-day-picker { max-width: 280px; }
+  .mdp-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .mdp-month-label { font-size: 13px; font-weight: bold; color: var(--ink); min-width: 48px; text-align: center; }
+  .mdp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .mdp-day { font-size: 11px; padding: 5px 0; text-align: center; }
 
   .sort-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .sort-row .tag-group-label { margin: 0; }
@@ -222,10 +227,15 @@
     </div>
 
     <div class="mode-content" id="mode-date">
-      <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--dim); max-width:200px;">
-        月日を選ぶ
-        <input type="date" id="onthisday-input" />
-      </label>
+      <p class="tag-group-label">月日を選ぶ</p>
+      <div class="month-day-picker">
+        <div class="mdp-header">
+          <button type="button" class="tag" id="mdp-prev" aria-label="前の月">←</button>
+          <span class="mdp-month-label" id="mdp-month-label"></span>
+          <button type="button" class="tag" id="mdp-next" aria-label="次の月">→</button>
+        </div>
+        <div class="mdp-grid" id="mdp-grid"></div>
+      </div>
       <p class="mode-hint">選んだ月日と同じ配信を、年をまたいで探します。</p>
     </div>
 
@@ -660,14 +670,49 @@ const PLACEHOLDER_IMAGE_URL = '';
   }
   el('random-btn').addEventListener('click', renderRandomPick);
 
+  // 「日付で選ぶ」は年をまたいで月日だけで探すモードなので、年のないカレンダー(月送り+日グリッド)で月日を選ばせる
+  let mdpMonth = new Date().getMonth() + 1;
+  let mdpDay = null;
+  function daysInMonthNoYear(month) {
+    const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return days[month - 1];
+  }
+  function renderMonthDayPicker() {
+    el('mdp-month-label').textContent = `${mdpMonth}月`;
+    const grid = el('mdp-grid');
+    grid.innerHTML = '';
+    const n = daysInMonthNoYear(mdpMonth);
+    for (let d = 1; d <= n; d++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tag mdp-day' + (mdpDay === d ? ' on' : '');
+      btn.textContent = d;
+      btn.addEventListener('click', () => {
+        mdpDay = d;
+        renderMonthDayPicker();
+        runOnThisDay();
+      });
+      grid.appendChild(btn);
+    }
+  }
+  function changeMdpMonth(delta) {
+    mdpMonth = ((mdpMonth - 1 + delta + 12) % 12) + 1;
+    if (mdpDay && mdpDay > daysInMonthNoYear(mdpMonth)) mdpDay = null;
+    renderMonthDayPicker();
+    runOnThisDay();
+  }
+  el('mdp-prev').addEventListener('click', () => changeMdpMonth(-1));
+  el('mdp-next').addEventListener('click', () => changeMdpMonth(1));
+  renderMonthDayPicker();
+
   function runOnThisDay() {
-    const val = el('onthisday-input').value;
-    if (!val) {
+    if (!mdpDay) {
       renderLog([]);
       el('search-status').textContent = '';
       return;
     }
-    const [, mm, dd] = val.split('-');
+    const mm = String(mdpMonth).padStart(2, '0');
+    const dd = String(mdpDay).padStart(2, '0');
     const filtered = rows.filter((r) => {
       if (!r._dateObj) return false;
       return String(r._dateObj.getMonth() + 1).padStart(2, '0') === mm
@@ -677,7 +722,6 @@ const PLACEHOLDER_IMAGE_URL = '';
     renderLog(filtered);
     el('search-status').textContent = rows.length ? `${filtered.length} 件見つかりました` : '';
   }
-  el('onthisday-input').addEventListener('change', runOnThisDay);
 
   // 「2時間15分」のような自由記述の配信時間から、分数を読み取る
   function parseDurationMinutes(str) {
